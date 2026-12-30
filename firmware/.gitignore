@@ -1,0 +1,4 @@
+src/secrets.h
+.pio/
+test_host/compare
+test_host/trace.txt

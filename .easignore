@@ -1,0 +1,12 @@
+# בשונה מ-.gitignore, הקובץ .env כן נשלח ל-build, כי בלעדיו האפליקציה תעלה במצב הדגמה
+node_modules/
+.expo/
+.git/
+firmware/
+functions/
+firebase/
+scripts/
+tests/
+ios/
+android/
+.firebaserc

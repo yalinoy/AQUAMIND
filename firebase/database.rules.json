@@ -1,0 +1,56 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "claims": { "$code": { ".read": "auth != null" } },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "boards": { "$board": { ".validate": "newData.isBoolean()" } },
+        "push": { "$id": { ".validate": "newData.hasChildren(['token', 'at']) && newData.child('token').isString() && newData.child('token').val().length < 200" } },
+        "$other": { ".validate": false }
+      }
+    },
+    "boards": {
+      "$board": {
+        ".read": "auth != null && (data.child('members').hasChild(auth.uid) || data.child('device').val() === auth.uid)",
+        "members": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.isString() && newData.val().length === 8 && root.child('claims').child(newData.val()).val() === $board"
+          }
+        },
+        "up": {
+          ".write": "auth != null && root.child('boards').child($board).child('device').val() === auth.uid",
+          "$slot": {
+            "events": { ".indexOn": ["at"] },
+            "results": { "$id": { ".write": "auth != null && !newData.exists() && root.child('boards').child($board).child('members').hasChild(auth.uid)" } }
+          }
+        },
+        "app": {
+          ".write": "auth != null && root.child('boards').child($board).child('members').hasChild(auth.uid)",
+          "tank": { ".validate": "newData.child('ml').isNumber() && newData.child('mlPerSec').isNumber() && newData.child('fillMark').isNumber()" },
+          "$slot": {
+            ".validate": "$slot === 'a' || $slot === 'b'",
+            "plant": { ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 24 && newData.child('kind').isString()" }
+          }
+        },
+        "down": {
+          ".write": "auth != null && root.child('boards').child($board).child('members').hasChild(auth.uid)",
+          "$slot": {
+            ".validate": "$slot === 'a' || $slot === 'b'",
+            "profile": { ".validate": "newData.child('minMoisture').val() >= 5 && newData.child('maxMoisture').val() <= 95 && newData.child('maxMoisture').val() - newData.child('minMoisture').val() >= 5 && newData.child('doseSec').val() >= 1 && newData.child('doseSec').val() <= 10" },
+            "calibration": { ".validate": "newData.child('dry').isNumber() && newData.child('wet').isNumber() && newData.child('dry').val() !== newData.child('wet').val()" },
+            "commands": {
+              "$id": {
+                ".validate": "newData.hasChildren(['action', 'actuator', 'durationSec', 'issuedAt']) && newData.child('action').val().matches(/^(dose|stop|pause|resume)$/) && newData.child('actuator').val().matches(/^(tank|mains)$/) && newData.child('durationSec').val() >= 0 && newData.child('durationSec').val() <= 10 && newData.child('issuedAt').val() <= now + 5000 && newData.child('issuedAt').val() >= now - 60000"
+              }
+            },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}
